@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Expert Remote | 2K-FA</title>
+  <title>Expert Remote</title>
   <link rel="stylesheet" href="/app.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
   <main>
     <header class="toolbar">
-      <div class="app-title"><span class="brand-small">SPE</span><div>EXPERT REMOTE<small>2K-FA / REMOTE FRONT PANEL</small></div></div>
+      <div class="app-title"><span class="brand-small">SPE</span><div>EXPERT REMOTE<small id="header-model">REMOTE FRONT PANEL</small></div></div>
       <span id="connection" class="connection"><span></span>CONNECTING</span>
     </header>
 
@@ -22,7 +22,7 @@
     </section>
 
     <div class="panel-scroll" role="region" aria-label="Amplifier front panel; scroll horizontally on small screens" tabindex="0">
-      <section class="faceplate" aria-label="SPE Expert 2K-FA remote controls">
+      <section id="faceplate" class="faceplate" aria-label="SPE Expert remote controls">
         <div class="engraving left-heading">Fully Automatic</div><div class="engraving right-heading">Linear Amplifier</div>
         <section class="key-bank left-bank" aria-label="Input, antenna and tuning">
           <div class="key-grid">
@@ -35,15 +35,22 @@
             <button type="button" data-command="c-down" disabled title="Unavailable: tuner adjustment screen is not mirrored" aria-label="Decrease capacitance">&#9666; C</button>
             <button type="button" data-command="c-up" disabled title="Unavailable: tuner adjustment screen is not mirrored" aria-label="Increase capacitance">C &#9656;</button>
           </div>
-          <div class="bank-bottom"><div class="indicators"><span>AL<i id="led-alarm" class="led red" role="img" aria-label="Alarm off"></i></span><span>TUNE<i id="led-tune" class="led amber" role="img" aria-label="Tuning off"></i></span><span>SET<i id="led-set" class="led amber" role="img" aria-label="Setup off"></i></span></div><button type="button" data-command="tune" title="Start amplifier tuning">TUNE</button></div>
+          <div class="bank-bottom"><div class="indicators"><span>AL<i id="led-alarm" class="led red" role="img" aria-label="Alarm off"></i></span><span>TUNE<i id="led-tune" class="led green" role="img" aria-label="Tuning off"></i></span><span>SET<i id="led-set" class="led amber" role="img" aria-label="Setup off"></i></span></div><button type="button" data-command="tune" title="Start amplifier tuning">TUNE</button></div>
         </section>
 
         <section class="display-bezel" aria-label="Amplifier LCD">
           <div id="lcd" class="lcd offline">
             <div class="lcd-top">
-              <div id="logo-view" class="logo-view"><div class="lcd-logo" aria-label="SPE">SPE</div><div class="lcd-description">EXPERT 2K-FA<br>Solid State<br>Fully Automatic</div></div>
+              <div id="logo-view" class="logo-view"><div class="lcd-logo" aria-label="SPE">SPE</div><div class="lcd-description"><span id="lcd-model">EXPERT</span><br>Solid State<br>Fully Automatic</div></div>
               <div id="meter-view" class="meter-view" hidden><div><span id="meter-label-1">OUTPUT</span><b id="meter-value-1">-- W</b></div><progress id="meter-1" value="0" max="2000" aria-label="Output power"></progress><div><span id="meter-label-2">CURRENT</span><b id="meter-value-2">-- A</b></div><progress id="meter-2" value="0" max="100" aria-label="Supply current"></progress></div>
+              <div id="tune-view" class="tune-view" hidden>
+                <span class="tune-label">RTX</span>
+                <div class="tune-scale"><div class="tune-ticks" aria-hidden="true"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span></div><progress id="tune-power" value="0" max="200" aria-label="RTX power, watts PEP"></progress></div>
+                <span id="tune-watts" class="tune-watts">--.- W pep</span>
+                <div class="tune-swr">SWR ANT: <span id="tune-swr">--.--</span></div>
+              </div>
               <div id="context-view" class="context-view" role="status" aria-live="polite" hidden><b id="context-title">SETUP</b><div id="context-detail"></div><small id="context-raw"></small></div>
+              <div id="screen-view" class="screen-view" hidden><pre id="screen-text" aria-label="Experimental LCD text"></pre></div>
               <div id="lcd-mode" class="lcd-mode">CONNECTING</div>
             </div>
             <div class="lcd-readouts">
@@ -55,21 +62,21 @@
         <section class="key-bank right-bank" aria-label="Display, settings and power">
           <div class="key-grid">
             <button type="button" data-command="display" title="Cycle amplifier display">DISPLAY</button>
-            <button type="button" data-command="left" disabled title="Unavailable: menu selection is not mirrored" aria-label="Menu left">&#9666; &#9666;</button>
-            <button type="button" data-command="right" disabled title="Unavailable: menu selection is not mirrored" aria-label="Menu right">&#9656; &#9656;</button>
-            <button type="button" data-command="on" title="Simulator only: no ON command is published for 2K-FA USB">ON</button>
+            <button type="button" data-command="left" title="Move menu selection left; LCD decoding is experimental" aria-label="Menu left">&#9666; &#9666;</button>
+            <button type="button" data-command="right" title="Move menu selection right; LCD decoding is experimental" aria-label="Menu right">&#9656; &#9656;</button>
+            <button type="button" data-command="on" title="Simulator only: no USB ON key command is published">ON</button>
             <button type="button" data-command="power" title="Cycle MAX / MID / LOW output power">POWER</button>
             <button type="button" data-command="cat" disabled title="Unavailable: CAT setup screen is not mirrored">CAT</button>
-            <button type="button" data-command="set" disabled title="Unavailable: setup screen is not mirrored">SET</button>
-            <button type="button" data-command="off" disabled title="Available, but: do not use as it cannot be powered back on" title="Power off amplifier">OFF</button>
+            <button type="button" data-command="set" title="Send SET; LCD text decoding is experimental">SET</button>
+            <button type="button" data-command="off" title="Power off amplifier">OFF</button>
           </div>
           <div class="bank-bottom"><button type="button" data-command="operate" title="Toggle OPERATE / STANDBY">OPERATE</button><div class="indicators"><span>ON<i id="led-on" class="led green" role="img" aria-label="Power off"></i></span><span>OP<i id="led-operate" class="led green" role="img" aria-label="Operate off"></i></span><span>TX<i id="led-tx" class="led red" role="img" aria-label="Transmit off"></i></span></div></div>
         </section>
-        <footer class="panel-brand"><span class="brand-small">SPE</span><b>Expert 2K - FA</b><span>1.8 - 50 MHz&nbsp;&nbsp; Solid State</span></footer>
+        <footer class="panel-brand"><span class="brand-small">SPE</span><b id="panel-model">Expert</b><span id="panel-frequency">Solid State</span></footer>
       </section>
+      <section class="telemetry" aria-label="Live telemetry"><div><span>ANTENNA TUNER</span><b id="telemetry-atu">--</b></div><div><span>FORWARD</span><b id="telemetry-forward">-- W</b></div><div><span id="telemetry-temp-label">TEMPERATURE</span><b id="telemetry-temps">--</b></div><div><span>SUPPLY</span><b id="telemetry-supply">-- V / -- A</b></div><div><span>LAST STATUS</span><b id="telemetry-age">--</b></div></section>
     </div>
 
-    <section class="telemetry" aria-label="Live telemetry"><div><span>ANTENNA TUNER</span><b id="telemetry-atu">--</b></div><div><span>FORWARD</span><b id="telemetry-forward">-- W</b></div><div><span>TEMP UPPER / LOWER / COMBINER</span><b id="telemetry-temps">-- / -- / --</b></div><div><span>SUPPLY</span><b id="telemetry-supply">-- V / -- A</b></div><div><span>LAST STATUS</span><b id="telemetry-age">--</b></div></section>
     <noscript><p class="message error">JavaScript is required for live status and amplifier controls.</p></noscript>
   </main>
 </body>

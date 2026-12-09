@@ -6,10 +6,14 @@
 #include <string>
 #include <vector>
 
+namespace expert {
 using Bytes = std::vector<std::uint8_t>;
 
-struct Status
-{
+enum class Model { Expert13K, Expert15K, Expert20K };
+
+struct Status {
+	Model model = Model::Expert20K;
+	char memoryBank = 'x';
 	bool operating = false;
 	bool tx = false;
 	unsigned input = 1;
@@ -38,21 +42,15 @@ Status decodeStatus(const Bytes& payload);
 Bytes encodeStatus(const Status& status);
 std::string statusJson(const Status& status);
 std::string jsonString(const std::string& value);
+std::string decodeLcdText(const Bytes& cells);
 
-class PacketParser
-{
-	public:
-		std::vector<Bytes> feed(const std::uint8_t* data, std::size_t count);
-		unsigned errors() const
-		{
-			return errors_;
-		}
-		void reset()
-		{
-			buffer_.clear();
-		}
-	private:
-		Bytes buffer_;
-		unsigned errors_ = 0;
+class PacketParser {
+public:
+	std::vector<Bytes> feed(const std::uint8_t* data, std::size_t count);
+	unsigned errors() const { return errors_; }
+	void reset() { buffer_.clear(); }
+private:
+	Bytes buffer_;
+	unsigned errors_ = 0;
 };
-
+}

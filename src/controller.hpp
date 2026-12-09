@@ -9,6 +9,7 @@
 #include <string>
 #include <thread>
 
+namespace expert {
 struct SerialOptions {
 	bool simulate = false;
 	std::string device;
@@ -35,6 +36,8 @@ private:
 	SerialOptions options_;
 	mutable std::mutex mutex_;
 	Status status_;
+	std::string lcdText_;
+	std::string lcdAttributes_;
 	Clock::time_point lastStatus_{};
 	Clock::time_point lastCommand_{};
 	std::string error_ = "Waiting for amplifier status";
@@ -42,7 +45,9 @@ private:
 	bool simPower_ = true;
 	bool busy_ = false;
 	bool serialOpen_ = false;
+	bool tuningMonitoring_ = false;
 	std::shared_ptr<Job> queued_;
 	std::atomic<bool> stop_{false};
 	std::thread worker_;
 };
+}
