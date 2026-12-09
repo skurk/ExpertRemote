@@ -36,7 +36,7 @@ Running "make test" will show how I run the app, make adjustments to suit your e
 
 ## AI assistance
 
-AI assistance was used, specifically on the GUI frontend part. Give me a break, I'm not a front-end guy, okay?
+AI assistance was used, specifically on the GUI frontend part. I'm not a front-end guy, would you rather it looked like shit?
 
 ## Author
 
