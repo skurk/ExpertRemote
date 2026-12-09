@@ -6,7 +6,7 @@ ExpertRemote is an application for Linux for remote controlling an Expert 2k-FA 
 
 ## Screenshot
 
-<img width="1506" height="837" alt="image" src="https://github.com/user-attachments/assets/04b346df-53c9-4dc4-b9cd-f2651d323ee5" />
+<img width="1334" height="547" alt="image" src="https://github.com/user-attachments/assets/921d98bd-0724-4cc1-9143-5a54ea11e60e" />
 
 ## Limitations
 
