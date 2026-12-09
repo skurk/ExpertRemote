@@ -10,7 +10,7 @@ ExpertRemote is an application for Linux for remote controlling an Expert 2k-FA 
 
 ## Limitations
 
-Not all buttons work, due to a lack of protocol documentation from SPE. The buttons currently not supported are:
+Some functionality has yet to be implemented, due to a lack of protocol documentation. This concerns:
  - On
  - Off (intentionally disabled since you can't power it back on again from remote)
  - L and C tuning
