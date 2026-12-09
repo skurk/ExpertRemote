@@ -11,7 +11,6 @@ ExpertRemote is an application for Linux for remote controlling an Expert 2k-FA 
 ## Limitations
 
 Not all buttons work, due to a lack of protocol documentation from SPE. The buttons currently not supported are:
- - Set (menus)
  - On
  - Off (intentionally disabled since you can't power it back on again from remote)
  - L and C tuning
@@ -21,6 +20,8 @@ Not all buttons work, due to a lack of protocol documentation from SPE. The butt
 
 Currently supported:
  - Cycle power (min/mid/max)
+ - Setup (SET) menus for antennas etc
+ - Tune button seems to do the job
  - Temperature monitor
  - Band selection, + and -
  - Switch between operate and standby mode
@@ -35,7 +36,7 @@ Running "make test" will show how I run the app, make adjustments to suit your e
 
 ## AI assistance
 
-AI assistance was used, specifically on the GUI frontend part. What, I'm not a front-end guy!
+AI assistance was used, specifically on the GUI frontend part. Give me a break, I'm not a front-end guy, okay?
 
 ## Author
 
