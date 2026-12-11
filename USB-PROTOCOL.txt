@@ -1,0 +1,257 @@
+SPE EXPERT USB / UART PROTOCOL NOTES
+===================================
+
+Scope and confidence
+--------------------
+These notes describe the serial protocol used by this application for the
+Expert 1.3K-FA, 1.5K-FA and 2K-FA. The manufacturer guide is the authority for
+published behavior:
+https://www.spetlc.com/images/download/SPE_Application_Programmers_Guide.pdf
+
+Our live observations were made on a 2K-FA. The 1.3K-FA and 1.5K-FA model
+support has not yet been verified here on hardware. The LCD protocol and
+character mappings are based on captured data and remain experimental.
+
+Serial link
+-----------
+The amplifier is attached to a Linux host through its internal USB-to-UART
+adapter. The application uses 115200 baud by default, 8 data bits, no parity,
+one stop bit (8N1), and no hardware or software flow control. Selectable
+rates: 9600, 19200, 38400, 57600 and 115200. The application takes exclusive
+serial access and uses a streaming parser; USB reads may split or combine
+frames. It does not explicitly drive DTR or implement remote power-on.
+
+Host-to-amplifier frames
+------------------------
+Bytes below are hexadecimal unless explicitly identified as ASCII.
+
+  55 55 55  LEN  DATA[LEN]  CHECKSUM
+
+LEN is one byte and CHECKSUM is the low eight bits of the sum of DATA bytes.
+For a single-byte command the checksum therefore repeats the command byte.
+The application sends no CR/LF after these frames. A separate public 1.5K-FA
+integration reports that CR/LF may be needed on its ser2net connection; this
+has not been verified on our USB connection and is not appended by this app.
+
+Front-panel commands (one keypress each):
+
+  01 INPUT           02 BAND down       03 BAND up
+  04 ANTENNA         05 L down          06 L up
+  07 C down          08 C up            09 TUNE
+  0A OFF             0B POWER level     0C DISPLAY
+  0D OPERATE         0E CAT             0F left arrow
+  10 right arrow     11 SET             90 STATUS request
+
+Examples:
+  OPERATE      55 55 55 01 0D 0D
+  LEFT         55 55 55 01 0F 0F
+  RIGHT        55 55 55 01 10 10
+  SET          55 55 55 01 11 11
+  STATUS       55 55 55 01 90 90
+  SCREEN COPY  55 55 55 01 80 80  (observed screen request; see below)
+
+There is no published USB key command for ON. OFF can power down the
+amplifier; the application cannot turn it back on through this protocol.
+Keys can alter real amplifier state, and TUNE has operational consequences.
+The application serializes commands and never automatically repeats a key.
+A lost reply does not mean a command was not executed: its outcome is unknown.
+
+Amplifier key echo
+------------------
+  AA AA AA 01 KEY KEY
+
+A matching validated echo means the key code was received, not that the
+resulting operation succeeded. For example, SET produced the following live
+2K-FA response:
+  AA AA AA 01 11 11
+The screen did not arrive from SET alone; a separate screen request was
+needed. A successful screen request is not a substitute for the key echo.
+
+STATUS request and response
+---------------------------
+The app polls using 55 55 55 01 90 90, typically about twice per second.
+Normal non-menu keys are immediately followed by a STATUS request. A response
+has the observed/documented framing:
+
+  AA AA AA 43  DATA[67]  SUM_LOW SUM_HIGH  [2C]  0D 0A
+
+43 hex is 67 decimal. The checksum is the sum of the 67 data bytes, low byte
+first, then high byte. The optional 2C byte between the checksum and CR/LF
+is accepted for compatibility with the reference reader; it is not included in
+the checksum. Checksum bytes are binary, not CSV delimiters. The application
+validates length, checksum, trailer, fixed field widths and numeric values.
+
+Two 67-byte payload layouts are accepted: a comma-prefixed and comma-suffixed
+CSV payload as used by the app's current 2K-FA implementation, or the guide's
+C-prefixed example with a comma after C and no trailing comma. The 19 CSV
+fields and their widths are:
+
+  1  3  model: 13K=1.3K-FA, 15K=1.5K-FA, 20K=2K-FA
+  2  1  operating state: S=standby, O=operate
+  3  1  receive/transmit: R=receive, T=transmit
+  4  1  memory bank: A/B on smaller models; x on 2K-FA
+  5  1  input: 1 or 2
+  6  2  band index, decimal, see table below
+  7  2  TX antenna digit and ATU letter: t=tunable, b=bypass, a=enabled
+  8  2  RX antenna digit followed by r; 0r means no RX antenna
+  9  1  output level: L=low, M=mid, H=high
+ 10  4  forward output power in watts
+ 11  5  SWR at/before ATU, two decimal places
+ 12  5  antenna SWR, two decimal places
+ 13  4  PA voltage, one decimal place
+ 14  4  PA current, one decimal place
+ 15  3  upper/heatsink temperature, integer
+ 16  3  lower heatsink temperature (2K-FA)
+ 17  3  combiner temperature (2K-FA)
+ 18  1  warning code; N means none
+ 19  1  alarm code; N means none
+
+Numeric values may be left-padded with spaces. Temperature units are not
+identified in STATUS; the app's C/F setting must match amplifier setup.
+Lower and combiner readings are not meaningful on the smaller models.
+
+Bands: 00=160m, 01=80m, 02=60m, 03=40m, 04=30m, 05=20m,
+       06=17m, 07=15m, 08=12m, 09=10m, 10=6m, 11=4m.
+
+Availability depends on model and firmware.
+
+Warnings used by the UI:
+   M amplifier alarm
+   A no antenna
+   S antenna SWR
+   B invalid band
+   P power limit
+   O overheating
+   Y ATU unavailable
+   W tuning/no power
+   K ATU bypassed
+   R remote power held
+   T combiner overheating
+   C combiner fault
+   N none
+
+Alarm codes:
+   S SWR limit
+   A amplifier protection
+   D input overdrive
+   H excess temperature
+   C combiner fault
+   N none
+
+Unknown letters are retained rather than guessed.
+
+Observed LCD screen dump (experimental)
+---------------------------------------
+Sending 55 55 55 01 80 80 to the live 2K-FA returned a 371-byte screen
+frame. SET and left/right keys each returned a key echo, and then the screen
+request returned the current screen. Example SET exchange:
+
+  host  55 55 55 01 11 11
+  amp   AA AA AA 01 11 11
+  host  55 55 55 01 80 80
+  amp   AA AA AA 6A 01 95 FE 01 D8 ... [371 bytes total]
+
+Observed byte offsets, zero-based:
+  0..2     AA AA AA sync
+  3..4     6A 01 (appears to encode 362 as a little-endian length)
+  5..6     95 FE type marker
+  7..8     01 D8 in observed captures; flag meaning not established here
+  9..328   320 character cells, 8 rows of 40 columns, row-major
+  329..368 40 attribute bytes, one per column
+  369..370 two trailer bytes
+
+The data supported interpreting attribute bit N as inverted/highlighted video
+on row N (N=0..7). The UI renders these highlights.
+
+An independent implementation interprets the trailer as the little-endian
+16-bit sum of bytes 7..368; this application's decoder does not yet validate
+it, so corrupt or incomplete LCD frames should be logged for further inspection.
+
+The flag word and all graphics are not fully verified, nor is behavior on the
+other models.
+
+The current text approximation uses 00 as a blank and converts bytes 00..3D
+and 41..5A by adding 20 hex to obtain ASCII.
+
+Graphics approximations:
+  8D, 93, 9F  horizontal line       97, A5  top-left corner
+  94, A2      top-right corner      A1, A4  vertical line
+  A6          bottom-left corner    A3      bottom-right corner
+  99          left arrow            9C      right arrow
+  9A, 9B      blank arrow segments  A0, AE  block/cursor
+  AA          degree symbol
+
+Unsupported tiles are shown as '?'. This is not a pixel-perfect rendering of
+the amplifier's character ROM.
+
+After an echoed SET, LEFT or RIGHT key, the app requests one screen and
+observes the combined exchange for one second. Normal STATUS polling resumes
+after that window. A transient 'STORING DATA!' screen observed after SET is
+refreshed with up to ten additional screen-only requests; SET is not retried.
+TUNE requires STANDBY and sends 55 55 55 01 09 09 once, without an
+immediate STATUS request. TX is allowed in standby so the operator can supply
+the tuning tone before pressing TUNE, following SPE's drive/load requirements.
+Alarm and antenna-selection interlocks remain in effect.
+
+The app does not switch PA mode or key the transceiver automatically.
+This tone-first workflow was requested by the operator, who reports a screen
+change and return to normal even while the tone continues. The actual tuning
+text has not yet been captured; the RTX power/SWR screen alone is not proof
+of tuning.
+
+After its matching echo, the app requests an LCD dump immediately, before
+STATUS, then every 100 ms.
+
+The operator specifies these screen states:
+  WAIT FOR POWER: waiting for a tone, tuning has not started.
+  TUNING: tuning is in progress.
+  STORING DATA: job done; stop LCD monitoring, extinguish the TUNE indicator
+                and restore the main web display immediately, regardless of TX.
+
+Completion does not require the earlier states to have been captured.
+The startup observation is ten seconds. After waiting or tuning text is
+seen, intermediate screens do not end monitoring; STORING DATA does.
+The generic RTX / W pep / SWR ANT meter is not a tuning-state signal.
+If no activity is recognized within ten seconds, the main display is restored
+without a UI error; the observation is logged, not treated as tuning success.
+
+Observation is capped at 60 seconds. Response timeouts or the cap still
+report an unknown outcome, not a hardware failure. Up to 100 changed
+LCD payloads are logged with elapsed milliseconds, decoded text and raw
+cell bytes. After the TUNE echo, STATUS (0x90) is requested every 100 ms
+for 10 seconds, even if LCD monitoring fails, and continues at that rate
+while LCD tuning remains active.
+
+Changed raw STATUS payloads are logged with elapsed milliseconds and sample
+numbers; a summary reports the valid sample count after the diagnostic window.
+Requests are serialized with LCD dumps, so slow responses can delay the cadence.
+
+The browser refreshes at 100 ms intervals while tuningMonitoring is true in the
+snapshot. The revised sequence is not yet hardware-verified.
+
+The 100 ms interval is measured between requests where responses arrive in
+time. Polls are serialized; a missing/late LCD response stops rapid polling
+and is reported as an error. If the screen is the observed normal
+EXPERT / Solid State / Fully Automatic logo screen, the app returns to its
+reconstructed status display.
+
+Raw TUNE screen data is also cleared whenever LCD monitoring ends. Snapshot
+tuningActive drives the green indicator from the activity-screen inference
+only during a TUNE observation; it is not a separate hardware LED telemetry
+value. The browser reconstructs the recognized RTX/SWR screen during this
+activity with a 0..200 RTX bar and the PEP watts and antenna SWR parsed from
+the LCD text, avoiding unknown graphics and duplicate bottom readouts.
+
+Bar fill is an approximation from PEP watts; STATUS watts are not substituted.
+If either LCD reading is unrecognized, raw text remains visible.
+
+Other tuning messages and menus retain raw text rendering. RTX is also a power meter,
+so this inference is not proof of tuning or success.
+
+A failed SET refresh is reported as potentially stale. The application infers
+exit from the top-level setup menu based on the highlighted EXIT and a later
+non-menu screen; this behavior requires further validation.
+
+The experimental command 55 55 55 02 10 2F 3F was tried once for SET and
+returned no bytes in the two-second observation window. Its meaning is not
+known; it is no longer used for SET. Do not treat it as a proven command.
