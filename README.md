@@ -2,7 +2,7 @@
 
 ## What is it?
 
-ExpertRemote is an application for Linux for remote controlling an Expert 2k-FA (including 1.3k and 1.5k) via a web based interface provided by the built-in web server.
+ExpertRemote is a Linux application for remote controlling Expert 2k-FA power amplifiers (including models 1.3k and 1.5k) through a web based interface, which is provided by the application's built-in web server.
 
 ## Screenshot
 
